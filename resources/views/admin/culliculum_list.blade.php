@@ -44,6 +44,18 @@
             <p>説明: {{ Str::limit($curriculum->description, 50) }}</p>
             <p>常時公開フラグ: {{ $curriculum->alway_delivery_flg == 1 ? 'ON' : 'OFF' }}</p>
 
+            <div style="margin-top: 10px; margin-bottom: 10px;">
+                {{-- 授業内容編集へのリンク --}}
+                <a href="{{ route('admin.show.curriculum.edit', ['id' => $curriculum->id]) }}">
+                授業内容を編集
+                </a>
+
+                {{-- 配信日時設定へのリンク --}}
+                <a href="{{ route('admin.show.delivery.edit', ['id' => $curriculum->id]) }}">
+                    配信日時を設定
+                </a>
+            </div>
+
             <h5>配信期間:</h5>
             @forelse ($curriculum->deliveryTimes as $dt)
                 <p>

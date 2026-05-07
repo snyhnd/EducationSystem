@@ -24,7 +24,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/curriculum_create', [CurriculumController::class, 'showCurriculumCreate'])->name('show.curriculum.create');
     
     // 授業編集画面
-    Route::get('', [CurriculumController::class, 'showCurriculumEdit'])->name('show.curriculum.edit');
+    Route::get('/curriculum_edit/{id}', [CurriculumController::class, 'showCurriculumEdit'])->name('show.curriculum.edit');
     
     // 配信日時設定画面
     Route::get('/delivery_edit/{id}', [DeliveryController::class, 'showDeliveryEdit'])->name('show.delivery.edit');
@@ -37,7 +37,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
     
     
     // -------------------------------------------------------------
-    // お知らせ管理()
+    // お知らせ管理
     // -------------------------------------------------------------
     // 一覧
     Route::get('/article_list', [ArticleController::class, 'showArticleList'])->name('show.article.list');
@@ -46,7 +46,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
     // 編集画面
     Route::get('/article_edit/{id}', [ArticleController::class, 'showArticleEdit'])->name('show.article.edit');
     
-    // ★ 登録・更新・削除の処理用ルーティング（CRUD）
+    // ★ 登録・更新・削除の処理用ルーティング
     Route::post('/article_create', [ArticleController::class, 'store'])->name('store.article');
     Route::post('/article_update/{id}', [ArticleController::class, 'update'])->name('update.article');
     Route::post('/article_delete/{id}', [ArticleController::class, 'destroy'])->name('destroy.article');
@@ -58,7 +58,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
     // 設定画面
     Route::get('/banner_edit', [BannerController::class, 'showBannerEdit'])->name('show.banner.edit');
     
-    //  登録・更新・削除の処理用ルーティング（CRUD）
+    //  登録・更新・削除の処理用ルーティング
     Route::post('/banner_update', [BannerController::class, 'update'])->name('update.banner');
     Route::post('/banner_delete', [BannerController::class, 'destroy'])->name('destroy.banner');
 });
