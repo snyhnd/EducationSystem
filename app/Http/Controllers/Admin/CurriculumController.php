@@ -8,8 +8,8 @@ use App\Models\Curriculum; // Curriculum モデルを使用
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB; // トランザクション用
 use Illuminate\Support\Facades\Storage; // ファイル操作用
-use Illuminate\Support\Facades\Validator; // バリデーション用
-use Illuminate\Validation\Rule;           // バリデーション用
+use App\Http\Requests\Admin\CurriculumStoreRequest; //バリデーション用
+use App\Http\Requests\Admin\CurriculumUpdateRequest; //バリデーション用
 
 class CurriculumController extends Controller
 {
@@ -63,56 +63,11 @@ class CurriculumController extends Controller
     /**
      * 授業データをDBに保存する (store)
      */
-    public function store(Request $request)
+    public function store(CurriculumStoreRequest $request) // ★ 引数を Request から CurriculumStoreRequest に変更
     {
         //-----------------------------
-        //バリデーションルール定義と実行
+        //バリデーションは CurriculumStoreRequest で実施済み
         //-----------------------------
-        $rules = [
-            'title'             => ['required','string','max:255'],
-            'grade_id'          => ['required','integer'],
-            'description'       => ['nullable', 'string'],
-            'thumbnail'         => ['required', 'file', 'image', 'mimes:jpeg,png,jpg', 'max:2048'],
-            'video_url'         => ['required', 'url', 'max:255'],
-            'alway_delivery_flg'=> ['nullable', 'boolean'],
-        ];
-
-        $messages = [
-            // --- 授業タイトル (title) ---
-            'title.required'    => '授業タイトルは、必ず入力してください。',
-            'title.string'      => '授業タイトルは、文字列で入力してください。',
-            'title.max'         => '授業タイトルは、:max 文字以内で入力してください。',
-
-            // --- 学年 (grade_id) ---
-            'grade_id.required' => '授業の対象となる学年を必ず選択してください。',
-            'grade_id.integer'  => '学年の値が不正です。',
-            'grade_id.exists'   => '選択された学年は存在しません。正しい学年を選択してください。',
-
-            // --- 説明文 (description) ---
-            'description.string'=> '説明文は、文字列で入力してください。',
-
-            // --- サムネイル画像 (thumbnail) ---
-            'thumbnail.required'=> '授業のサムネイル画像を必ず選択してください。',
-            'thumbnail.file'    => 'サムネイルとしてファイルを選択してください。',
-            'thumbnail.image'   => '選択されたファイルは有効な画像形式ではありません。',
-            'thumbnail.mimes'   => '画像ファイルは、JPEG, PNG, JPG のいずれかの形式でアップロードしてください。',
-            'thumbnail.max'     => '画像ファイルのサイズは、:max KB（2MB）以下にしてください。',
-            
-            // --- 動画URL (video_url) ---
-            'video_url.required'=> '動画URLは、必ず入力してください。',
-            'video_url.url'     => '有効なURL形式で入力してください。（例：https://www.youtube.com/...）',
-            'video_url.max'     => '動画URLは、:max 文字以内で入力してください。',
-
-            // --- 常時公開フラグ (alway_delivery_flg) ---
-            'alway_delivery_flg.boolean' => '公開フラグの値が不正です。',
-        ];
-
-        $validator = Validator::make($request->all(), $rules, $messages);
-
-        if ($validator->fails()) {
-            // バリデーション失敗: フォームに戻り、エラーメッセージを表示
-            return redirect()->back()->withErrors($validator)->withInput();
-        }
 
         // -------------------------------------
         // トランザクション処理の開始
@@ -124,12 +79,8 @@ class CurriculumController extends Controller
             // -------------------------------------------------------------
             $dbPath = null;
             if ($request->hasFile('thumbnail')) {
-                // ファイル名を取得し、仕様に従い保存
                 $file = $request->file('thumbnail');
-                $originalName = $file->getClientOriginalName(); // ファイル名を取得
-                
-                // storage/app/public/images/thumbnail に保存
-                $path = $file->storeAs('public/images/thumbnail', $originalName); 
+                $path = $file->store('public/images/thumbnail'); 
                 
                 // DBへは「/storage/images/thumbnail/ファイル名」形式で保存
                 $dbPath = str_replace('public/', '/storage/', $path);
@@ -142,7 +93,7 @@ class CurriculumController extends Controller
                 'title'               => $request->title,
                 'grade_id'            => $request->grade_id,
                 'description'         => $request->description,
-                'thumbnail'      => $dbPath ?? null, // 3.で保存したパス
+                'thumbnail'           => $dbPath ?? null, // 3.で保存したパス
                 'video_url'           => $request->video_url,
                 'alway_delivery_flg'  => $request->alway_delivery_flg ? 1 : 0, 
             ]);
@@ -163,7 +114,7 @@ class CurriculumController extends Controller
      */
     public function showCurriculumEdit($id)
     {
-        // 編集対象の授業データを取得 (IDが見つからない場合は自動的に404エラーになる)
+        // 編集対象の授業データを取得
         $curriculum = Curriculum::findOrFail($id); 
         
         // 登録フォームで選択肢として使うため、全学年データを取得
@@ -181,28 +132,10 @@ class CurriculumController extends Controller
     /**
      * 授業データを更新する (update)
      */
-    public function update(Request $request, $id)
+    public function update(CurriculumUpdateRequest $request, $id)
     {
         // 既存の授業データを取得
         $curriculum = Curriculum::findOrFail($id);
-        
-        // -----------------------------------------------------------------
-        // バリデーションルールの定義
-        // -----------------------------------------------------------------
-        $rules = [
-            'title'             => ['required', 'string', 'max:255'],
-            'grade_id'          => ['required', 'integer', Rule::exists('grades', 'id')],
-            'description'       => ['nullable', 'string'],
-            'thumbnail'         => ['nullable', 'file', 'image', 'mimes:jpeg,png,jpg', 'max:2048'], 
-            'video_url'         => ['required', 'url', 'max:255'],
-            'alway_delivery_flg' => ['nullable', 'boolean'],
-        ];
-
-        $validator = Validator::make($request->all(), $rules);
-
-        if ($validator->fails()) {
-            return redirect()->back()->withErrors($validator)->withInput();
-        }
 
         // -----------------------------------------------------------------
         // トランザクション処理の開始
@@ -213,7 +146,7 @@ class CurriculumController extends Controller
             $dbPath = $curriculum->thumbnail; // 既存のパスを初期値としてセット
 
             // -------------------------------------------------------------
-            // サムネイル画像の更新処理 (ファイルがアップロードされた場合のみ実行)
+            // サムネイル画像の更新処理
             // -------------------------------------------------------------
             if ($request->hasFile('thumbnail')) {
                 // 古いファイルが存在すれば削除
@@ -225,8 +158,7 @@ class CurriculumController extends Controller
 
                 // 新しいファイルを保存
                 $file = $request->file('thumbnail');
-                $originalName = $file->getClientOriginalName();
-                $path = $file->storeAs('public/images/thumbnail', $originalName);
+                $path = $file->store('public/images/thumbnail');
                 
                 // DBに保存する新しいパスを更新
                 $dbPath = str_replace('public/', '/storage/', $path);
@@ -239,9 +171,8 @@ class CurriculumController extends Controller
                 'title'               => $request->title,
                 'grade_id'            => $request->grade_id,
                 'description'         => $request->description,
-                'thumbnail'           => $dbPath, // 更新されたパスまたは既存のパス
+                'thumbnail'           => $dbPath, 
                 'video_url'           => $request->video_url,
-                // alway_delivery_flg がない場合は 0 にする
                 'alway_delivery_flg'  => $request->has('alway_delivery_flg') ? 1 : 0, 
             ]);
 
@@ -261,20 +192,30 @@ class CurriculumController extends Controller
      */
     public function destroy($id)
     {
-        // 対象の授業データを取得（データがない場合は404）
+        // 対象の授業データを取得
         $curriculum = Curriculum::findOrFail($id);
         
-        // サーバー上のサムネイルファイルを削除
-        if ($curriculum->thumbnail) {
-            $path = str_replace('/storage/', 'public/', $curriculum->thumbnail);
-            // Storage::delete() でファイルをディスクから完全に削除
-            Storage::delete($path);
-        }
+        try {
+            DB::beginTransaction(); // トランザクション開始
 
-        // データベースからレコードを完全に削除（物理削除）
-        $curriculum->delete(); 
-        
-        return redirect()->route('admin.show.curriculum.list')->with('success', '授業ID:' . $id . ' を完全に削除しました。');
+            // サーバー上のサムネイルファイルを削除
+            if ($curriculum->thumbnail) {
+                $path = str_replace('/storage/', 'public/', $curriculum->thumbnail);
+                Storage::delete($path);
+            }
+
+            // データベースからレコードを完全に削除
+            $curriculum->delete(); 
+            
+            DB::commit(); // 確定
+
+            return redirect()->route('admin.show.curriculum.list')->with('success', '授業ID:' . $id . ' を完全に削除しました。');
+
+        } catch (\Exception $e) {
+            DB::rollBack(); // 途中で失敗したら、すべてを削除前の状態に戻す
+            \Log::error("授業削除エラー: " . $e->getMessage());
+            return redirect()->back()->with('error', '削除中にエラーが発生しました。');
+        }
     }
 
 }
